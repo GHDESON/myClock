@@ -1,5 +1,5 @@
 # myClock
-## v0.10.4 PRE-RELEASE mod by helmarw
+## v0.10.4 PRE-RELEASE mod by GHDESON
 ### Copyright 2019 by David M Denney &lt;dragondaud@gmail.com&gt;
 
 Master repository: https://github.com/dragondaud/myClock
@@ -49,7 +49,7 @@ https://github.com/adafruit/Adafruit-GFX-Library (im using v1.6.1)
 
 https://github.com/2dom/PxMatrix (i could not get v 1.6.0 to work, so i used my own mod of the v1.3.0, PxMatrix_mod.h)
 
-https://github.com/tzapu/WiFiManager (im using v1.0.0) (and for the lazy ones: check development branch ;) )
+https://github.com/tzapu/WiFiManager (im using v1.0.0)
 
 https://github.com/arcao/Syslog for rsyslog functionality (it compiles with v2.0.0, but never used it, so i left it disabled)
 
@@ -75,3 +75,4 @@ Switching between ESP8266 and ESP32 platform requires deleting preferences.txt w
 
 - i could not get it to work with ESP8266, like Wemos D1 mini or NodeMCU 12E, after setting SSID+Password device is locked in    bootloop. Dont know what went wrong yet. I strongly recommend using an ESP32, for me the MH-ET LIVE D1 mini with WeMos-Matrix-Shield works very well!
 
+- Redraw() performs a full digit refresh by clearing all segment positions first, making it safe for time jumps caused by NTP/DST corrections where Morph() animations may leave incorrect segments.

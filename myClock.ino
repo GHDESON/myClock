@@ -34,11 +34,11 @@ WebServer server(80);
 #endif
 
 #define APPNAME "myClock"
-#define VERSION "0.10.4 Mod by HW"
+#define VERSION "0.10.4 Mod by HR"
 #define ADMIN_USER "admin"    // WebServer logon username
 #define DS18                // enable DS18B20 temperature sensor
 //#define SYSLOG              // enable SYSLOG support
-#define LIGHT               // enable LDR light sensor
+//#define LIGHT               // enable LDR light sensor
 #define WDELAY 900          // delay 15 min between weather updates
 #define myOUT 1             // {0 = NullStream, 1 = Serial, 2 = Bluetooth}
 
@@ -56,7 +56,7 @@ Stream & OUT = Serial;
 String tzKey = "fill_in_your_own";    // API key from https://timezonedb.com/register
 String owKey = "fill_in_your_own";  // API key from https://home.openweathermap.org/api_keys
 String softAPpass = "ChangeMe";   // password for SoftAP config and WebServer logon, minimum 8 characters
-uint8_t brightness = 255;         // 0-255 display brightness default 255
+uint8_t brightness = 100;         // 0-255 display brightness default 255
 bool milTime = true;              // set false for 12hour clock
 String location;                  // zipcode or empty for geoIP location
 String timezone;                  // timezone from https://timezonedb.com/time-zones or empty for geoIP
@@ -66,16 +66,16 @@ bool daylightsaving = true;      // set true to display daylightsavings time tru
 String language = "en";           // font does not support all languages
 String countryCode = "DE";        // default US, automatically set based on public IP address
 static const char wday_name[][4] = {
-    "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+    "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"
   };
 static const char mon_name[][4] = {
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    "Jan", "Feb", "Mar", "Apr", "Mai", "Jun",
+    "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"
   };
 String description;
 int Temp = 0;
 int id;
-int t_offs = 0; //Temperature offset if the sensores are calibrated, otherwise default 0 (no offset)
+int t_offs = -2; //Temperature offset if the sensores are calibrated, otherwise default 0 (no offset)
 
 // Syslog server wireless debugging and monitoring
 #ifdef SYSLOG
@@ -266,11 +266,35 @@ void loop() {
       OUT.printf_P(PSTR("%02d:%02d %3s %02d.%02d.%04d LDR:%d MEM:%d %s DS18:%d \n"), hh, mm, wday_name[wd], dd, my, yy, light, ESP.getFreeHeap(), description.c_str(), Temp); // output debug once per minute
     }
     if (hh != pHH) {    // update hours, if changed
-      setNTP(timezone);
+      setNTP(timezone);  // may itself correct/jump the system clock (e.g. DST offset correction)
+
+      // Re-read the time: setNTP() may have corrected the clock during this
+      // call, which would otherwise leave hh/h0/h1 stale.
+      now = time(nullptr);
+      timeinfo = localtime(&now);
+      hh = timeinfo->tm_hour;
+      if ((!milTime) && (hh > 12)) hh -= 12;
+      if (hh > 23) hh = 0;
+      if (hh > 24) hh = 1;
+
+      bool normalStep = (pHH <= 23) && (((hh - pHH + 24) % 24) == 1);
+
       int h0 = hh % 10;
       int h1 = hh / 10;
-      if (h0 != digit4.Value()) digit4.Morph(h0);
-      if (h1 != digit5.Value()) digit5.Morph(h1);
+      if (normalStep) {
+        // Regular single-step tick: use the animated transition as before.
+        if (h0 != digit4.Value()) digit4.Morph(h0);
+        if (h1 != digit5.Value()) digit5.Morph(h1);
+      } else {
+        // Abnormal jump: MorphX() is choreographed only for single-step
+        // (0->1->2->...->9->0) transitions and assumes a specific prior
+        // segment shape. A multi-step jump (e.g. UTC -> MESZ = +2h) breaks
+        // that assumption and leaves stray/missing segments. Redraw()
+        // clears every possible segment position first, so it is always
+        // correct regardless of what was shown before.
+        if (h0 != digit4.Value()) digit4.Redraw(h0, myColor);
+        if (h1 != digit5.Value()) digit5.Redraw(h1, myColor);
+      }
       pHH = hh;
     }
 #ifdef DS18

@@ -68,6 +68,27 @@ void Digit::drawSeg(byte seg) {
   }
 }
 
+void Digit::Redraw(byte value, uint16_t c) {
+  // Hard redraw: erase every possible segment position first, then draw the
+  // new digit. Unlike Morph(), this makes no assumption about which digit
+  // was displayed before, so it is safe to use whenever a digit changes by
+  // more than a single step (e.g. after an NTP/DST time correction), where
+  // the MorphX() animations would otherwise leave stray or missing segments
+  // because they are choreographed only for the normal, single-step
+  // (0->1->2->...->9->0) clock transitions.
+  uint16_t savedColor = _color;
+  _color = _bg;
+  drawSeg(sA);
+  drawSeg(sB);
+  drawSeg(sC);
+  drawSeg(sD);
+  drawSeg(sE);
+  drawSeg(sF);
+  drawSeg(sG);
+  _color = savedColor;
+  Draw(value, c);
+}
+
 void Digit::Draw(byte value, uint16_t c) {
   _color = c;
   byte pattern = digitBits[value];
