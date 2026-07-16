@@ -70,9 +70,8 @@ Switching between ESP8266 and ESP32 platform requires deleting preferences.txt w
 - fixed couple of issues when in 24h display mode
 - added option for DS18 temperature offset
 - updated Readme.md
+- Redraw() performs a full digit refresh by clearing all segment positions first, making it safe for time jumps caused by NTP/DST corrections where Morph() animations may leave incorrect segments.
 
 ### Known Issues
 
 - i could not get it to work with ESP8266, like Wemos D1 mini or NodeMCU 12E, after setting SSID+Password device is locked in    bootloop. Dont know what went wrong yet. I strongly recommend using an ESP32, for me the MH-ET LIVE D1 mini with WeMos-Matrix-Shield works very well!
-
-- Redraw() performs a full digit refresh by clearing all segment positions first, making it safe for time jumps caused by NTP/DST corrections where Morph() animations may leave incorrect segments.
