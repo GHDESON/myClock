@@ -176,7 +176,7 @@ void setup() {
 #ifdef SYSLOG
   syslog.logf("setup: %s|%s|%s", location.c_str(), timezone.c_str(), milTime ? "true" : "false");
 #endif
-  setNTP(timezone); // configure NTP from timezone name for location
+  while (!setNTP(timezone)) delay(1000); // configure NTP from timezone name for location (valid time is required at startup)
   delay(1000);
   startWebServer();
   displayDraw(brightness);  // initial time display before fetching weather and starting loop
@@ -189,11 +189,19 @@ void loop() {
 #endif
   ArduinoOTA.handle();    // check for OTA updates
   server.handleClient();  // handle WebServer requests
+  static uint32_t wifiCheck = 0;  // FIX: simple WiFi watchdog
+  if (millis() - wifiCheck > 30000) {
+    wifiCheck = millis();
+    if (WiFi.status() != WL_CONNECTED) {
+      OUT.println(F("WiFi lost, reconnecting"));
+      WiFi.reconnect();
+    }
+  }
   struct tm * timeinfo;
   time_t now = time(nullptr); // get current time
   timeinfo = localtime(&now);
   if (now != pNow) { // skip ahead if still same time
-  //  if (now > TWOAM) setNTP(timezone);  // recheck timezone every day at 2am
+    if (now > TWOAM) { setNTP(timezone); return; }  // recheck timezone once a day at 04:00 (bounded, see NTP.ino)
     int ss = timeinfo->tm_sec;
     int mm = timeinfo->tm_min;
     int hh = timeinfo->tm_hour;
@@ -266,7 +274,7 @@ void loop() {
       OUT.printf_P(PSTR("%02d:%02d %3s %02d.%02d.%04d LDR:%d MEM:%d %s DS18:%d \n"), hh, mm, wday_name[wd], dd, my, yy, light, ESP.getFreeHeap(), description.c_str(), Temp); // output debug once per minute
     }
     if (hh != pHH) {    // update hours, if changed
-      setNTP(timezone);  // may itself correct/jump the system clock (e.g. DST offset correction)
+      // FIX: setNTP() is no longer called at every hour change (blocking network access here froze the clock)
 
       // Re-read the time: setNTP() may have corrected the clock during this
       // call, which would otherwise leave hh/h0/h1 stale.
