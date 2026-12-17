@@ -1,5 +1,5 @@
 # myClock
-## v0.10.4 PRE-RELEASE mod by GHDESON
+## v0.10.5 PRE-RELEASE mod by GHDESON  – NTP stability update
 ### Copyright 2019 by David M Denney &lt;dragondaud@gmail.com&gt;
 
 Master repository: https://github.com/dragondaud/myClock
@@ -32,6 +32,18 @@ Morphing digits code from https://github.com/hwiguna/HariFun_166_Morphing_Clock
 Lookup TimeZone from IP using: http://ip-api.com/ (no API key required).
 
 Lookup Offset from TimeZone using: https://timezonedb.com/ which requires an API key to use.
+
+Time synchronization
+
+The ESP uses its native NTP functionality to maintain the system time.
+
+The timezone offset is retrieved from TimeZoneDB at startup and refreshed daily at 04:00. Normal hourly clock updates no longer trigger an external TimeZoneDB request.
+
+TimeZoneDB requests use a limited number of retry attempts. If a request fails, the clock continues running with the previously configured timezone offset, and another attempt is scheduled after 10 minutes.
+
+This prevents temporary WiFi or TimeZoneDB connection problems from blocking the normal clock display during hourly changes.
+
+Note: Initial time synchronization still requires a working network connection.
 
 Get current weather data from https://openweathermap.org/api which requires an API key to use.
 
@@ -71,6 +83,9 @@ Switching between ESP8266 and ESP32 platform requires deleting preferences.txt w
 - added option for DS18 temperature offset
 - updated Readme.md
 - Redraw() performs a full digit refresh by clearing all segment positions first, making it safe for time jumps caused by NTP/DST corrections where Morph() animations may leave incorrect segments.
+- Removed the hourly TimeZoneDB lookup from the main clock loop. The timezone offset is now refreshed once daily at 04:00 to avoid blocking normal clock updates during hourly changes.
+- Added limited retry attempts and timeout handling to the TimeZoneDB lookup. If the lookup fails, the main loop can continue running and another attempt is scheduled after 10 minutes.
+- Improved error handling in getOffset(): invalid JSON responses are now treated as failed requests instead of being accepted as successful HTTP responses.
 
 ### Known Issues
 
